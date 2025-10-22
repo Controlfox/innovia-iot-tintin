@@ -3,6 +3,9 @@ using MQTTnet.Client;
 using System.Text.Json;
 using System.Text;
 
+//Lägger till min tenant
+var tenantSlug = "innovia-tintin";
+
 var factory = new MqttFactory();
 var client = factory.CreateMqttClient();
 
@@ -23,12 +26,15 @@ catch (Exception ex)
 }
 
 var rand = new Random();
+var deviceIds = Enumerable.Range(01, 10).Select(i => $"DEV-{i:00}").ToList();
 while (true)
 {
-    var payload = new
+    foreach (var id in deviceIds)
     {
-        deviceId = "dev-101",
-        apiKey = "dev-101-key",
+        var payload = new
+    {
+        deviceId = id,
+        apiKey = $"{id}-key",
         timestamp = DateTimeOffset.UtcNow,
         metrics = new object[]
         {
@@ -37,7 +43,7 @@ while (true)
         }
     };
 
-    var topic = "tenants/innovia/devices/dev-101/measurements";
+    var topic = $"tenants/{tenantSlug}/devices/{id}/measurements";
     var json = JsonSerializer.Serialize(payload);
 
     var message = new MqttApplicationMessageBuilder()
@@ -47,5 +53,7 @@ while (true)
 
     await client.PublishAsync(message);
     Console.WriteLine($"[{DateTimeOffset.UtcNow:o}] Published to '{topic}': {json}");
+    }
+    
     await Task.Delay(TimeSpan.FromSeconds(10));
 }

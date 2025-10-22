@@ -6,7 +6,25 @@ builder.Services.AddDbContext<InnoviaDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Db")));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Services.AddCors(opt =>
+{
+    opt.AddPolicy("Frontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200",
+            "http://127.0.0.1:4200",
+            "https://innoviahub.hellbergsystems.se",
+            "https://innoviahub.hellbergsystems.se:8003"
+        )
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials();
+    });
+});
+
 var app = builder.Build();
+
+app.UseCors("Frontend");
 
 // Ensure database and tables exist (quick-start dev convenience)
 using (var scope = app.Services.CreateScope())
@@ -29,12 +47,24 @@ app.MapPost("/api/tenants", async (InnoviaDbContext db, Tenant t) => {
     db.Tenants.Add(t); await db.SaveChangesAsync(); return Results.Created($"/api/tenants/{t.Id}", t);
 });
 
-app.MapPost("/api/tenants/{tenantId:guid}/devices", async (Guid tenantId, InnoviaDbContext db, Device d) => {
+app.MapPost("/api/tenants/{tenantId:guid}/devices", async (Guid tenantId, InnoviaDbContext db, Device d) =>
+{
     d.TenantId = tenantId;
     db.Devices.Add(d); await db.SaveChangesAsync();
     return Results.Created($"/api/tenants/{tenantId}/devices/{d.Id}", d);
 });
 
+app.MapGet("/api/tenants/{id:guid}", async (Guid id, InnoviaDbContext db) =>
+{
+    var t = await db.Tenants.FirstOrDefaultAsync(x => x.Id == id);
+    return t is null ? Results.NotFound() : Results.Ok(t);
+});
+
+app.MapGet("/api/tenants", async (InnoviaDbContext db) =>
+{
+    var tenants = await db.Tenants.OrderBy(t => t.Name).ToListAsync();
+    return Results.Ok(tenants);
+});
 
 app.MapGet("/api/tenants/{tenantId:guid}/devices/{deviceId:guid}", async (Guid tenantId, Guid deviceId, InnoviaDbContext db) => {
     var d = await db.Devices.FirstOrDefaultAsync(x => x.TenantId == tenantId && x.Id == deviceId);

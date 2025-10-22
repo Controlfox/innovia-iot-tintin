@@ -25,7 +25,7 @@ app.UseSwaggerUI(c =>
 // Redirect root to Swagger UI for convenience
 app.MapGet("/", () => Results.Redirect("/swagger"));
 
-app.MapGet("/portal/{tenant}/rooms/{roomId}/latest", (string tenant, Guid roomId) => Results.Ok(new {
+app.MapGet("/portal/{tenant}/rooms/{roomId}/latest", (Guid tenant, Guid roomId) => Results.Ok(new {
     roomId,
     metrics = new [] { new { type = "co2", value = 950.0, unit = "ppm" }, new { type = "temperature", value = 22.4, unit = "C" } }
 }));
