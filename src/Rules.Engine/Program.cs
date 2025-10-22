@@ -18,6 +18,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore.Internal;
+using System.Net.Http.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +51,7 @@ builder.Services.AddSingleton<HubConnection>(_ =>
 
 // Background worker
 builder.Services.AddHostedService<RulesWorker>();
+builder.Services.AddHttpClient<DeviceRegistryClient>();
 
 // Minimal admin/read endpoints (optional but useful for MVP)
 var app = builder.Build();
@@ -134,13 +137,15 @@ public class RulesWorker : BackgroundService
     private readonly RulesDbContext _rules;
     private readonly IngestReadDbContext _ingest;
     private readonly HubConnection _hub;
+    private readonly DeviceRegistryClient _registry;
 
-    public RulesWorker(ILogger<RulesWorker> log, RulesDbContext rules, IngestReadDbContext ingest, HubConnection hub)
+    public RulesWorker(ILogger<RulesWorker> log, RulesDbContext rules, IngestReadDbContext ingest, HubConnection hub, DeviceRegistryClient registry)
     {
         _log = log;
         _rules = rules;
         _ingest = ingest;
         _hub = hub;
+        _registry = registry;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -200,8 +205,10 @@ public class RulesWorker : BackgroundService
                         // TODO: Implement PublishAlert on the hub; client method name can be "alertRaised" for browser subscribers.
                         try
                         {
+                            var slug = await _registry.GetTenantSlug(alert.TenantId);
                             await _hub.InvokeAsync("PublishAlert", new
                             {
+                                TenantSlug = slug,
                                 TenantId = alert.TenantId,
                                 DeviceId = alert.DeviceId,
                                 Type = alert.Type,

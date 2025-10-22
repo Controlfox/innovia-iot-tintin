@@ -1,4 +1,5 @@
 # Rules.Engine dokumentation
+
 # Rules.Engine (Work in Progress)
 
 The **Rules.Engine** service is part of the Innovia IoT platform.  
@@ -13,8 +14,8 @@ Its purpose is to evaluate incoming IoT measurements against user-defined rules 
 Rules.Engine allows tenants to define simple conditions (rules) for their devices.  
 For example:
 
-- *"If temperature > 28°C, raise an alert."*
-- *"If CO₂ level exceeds 1200 ppm, notify in real-time."*
+- _"If temperature > 28°C, raise an alert."_
+- _"If CO₂ level exceeds 1200 ppm, notify in real-time."_
 
 When a rule matches, the engine stores an **alert** in the database and (optionally) pushes it to the **Realtime.Hub** via SignalR.
 
@@ -38,27 +39,30 @@ When a rule matches, the engine stores an **alert** in the database and (optiona
 ## Usage (MVP)
 
 1. Start **Rules.Engine** (requires `innovia_rules` and `innovia_ingest` databases).
+
    ```bash
    cd src/Rules.Engine
    dotnet run
    ```
 
 2. Create a rule:
+
    ```bash
-   curl -X POST http://localhost:5105/rules \
+   curl -X POST http://localhost:5000/rules \
      -H "Content-Type: application/json" \
      -d '{
-       "tenantId": "your-tenant-guid",
-       "deviceId": "your-device-guid",
+       "tenantId": "4d217988-fcac-4158-b1be-d5a1e0a53a93",
+       "deviceId": null,
        "type": "temperature",
-       "op": ">",
+       "op": "<",
        "threshold": 28.0,
-       "cooldownSeconds": 300,
+       "cooldownSeconds": 10,
        "enabled": true
      }'
    ```
 
 3. List rules:
+
    ```bash
    curl http://localhost:5105/rules
    ```
